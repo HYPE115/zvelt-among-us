@@ -133,20 +133,20 @@ impl AmongUs {
     /// runtime IL2CPP.
     pub unsafe fn attach() -> Result<Self, String> {
         let module = win::module_base("GameAssembly.dll")
-            .ok_or_else(|| "GameAssembly.dll introuvable dans le processus".to_string())?;
+            .ok_or_else(|| "GameAssembly.dll not found in process".to_string())?;
         let api = Il2CppApi::load(module)
-            .ok_or_else(|| "l'API IL2CPP exportée est incomplète".to_string())?;
+            .ok_or_else(|| "exported IL2CPP API is incomplete".to_string())?;
 
         let domain = (api.domain_get)();
         if domain.is_null() {
-            return Err("le domaine IL2CPP n'est pas encore initialisé".into());
+            return Err("IL2CPP domain is not initialized yet".into());
         }
 
         // L'image Assembly-CSharp contient PlayerControl.
         let mut count = 0usize;
         let assemblies = (api.domain_get_assemblies)(domain, &mut count);
         if assemblies.is_null() || count == 0 {
-            return Err("aucun assembly IL2CPP chargé".into());
+            return Err("no IL2CPP assembly loaded".into());
         }
 
         let mut image: Il2CppImage = ptr::null_mut();
@@ -162,13 +162,13 @@ impl AmongUs {
             }
         }
         if image.is_null() {
-            return Err("classe PlayerControl introuvable (jeu pas encore en partie ?)".into());
+            return Err("PlayerControl class not found (game not in a match yet?)".into());
         }
 
         let player_class = find_class(&api, image, "PlayerControl")
-            .ok_or_else(|| "PlayerControl introuvable".to_string())?;
+            .ok_or_else(|| "PlayerControl not found".to_string())?;
         let data_class = find_class(&api, image, "NetworkedPlayerInfo")
-            .ok_or_else(|| "NetworkedPlayerInfo introuvable".to_string())?;
+            .ok_or_else(|| "NetworkedPlayerInfo not found".to_string())?;
         let role_class = find_class(&api, image, "RoleBehaviour");
         let net_transform_class = find_class(&api, image, "CustomNetworkTransform");
 
@@ -176,17 +176,17 @@ impl AmongUs {
         (api.thread_attach)(domain);
 
         let f_all_players = field(&api, player_class, "AllPlayerControls")
-            .ok_or_else(|| "champ PlayerControl.AllPlayerControls introuvable".to_string())?;
+            .ok_or_else(|| "PlayerControl.AllPlayerControls field not found".to_string())?;
         let f_local_player = field(&api, player_class, "LocalPlayer");
 
         let off_cached_data = offset(&api, player_class, "CachedPlayerData")
-            .ok_or_else(|| "champ PlayerControl.CachedPlayerData introuvable".to_string())?;
+            .ok_or_else(|| "PlayerControl.CachedPlayerData field not found".to_string())?;
 
         let off_role_type = offset(&api, data_class, "RoleType")
-            .ok_or_else(|| "champ NetworkedPlayerInfo.RoleType introuvable".to_string())?;
+            .ok_or_else(|| "NetworkedPlayerInfo.RoleType field not found".to_string())?;
         let off_role = offset(&api, data_class, "Role").unwrap_or(0);
         let off_is_dead = offset(&api, data_class, "IsDead")
-            .ok_or_else(|| "champ NetworkedPlayerInfo.IsDead introuvable".to_string())?;
+            .ok_or_else(|| "NetworkedPlayerInfo.IsDead field not found".to_string())?;
 
         let (off_team_type, off_role_in_behaviour) = match role_class {
             Some(rc) => (
@@ -210,7 +210,7 @@ impl AmongUs {
         if let Some(m) = m_get_data {
             let pointer = *(m as *const usize);
             let rva = pointer.wrapping_sub(module as usize);
-            tracing::info!("get_Data methodPointer RVA = 0x{rva:X} (attendu 0x6C0050)");
+            tracing::info!("get_Data methodPointer RVA = 0x{rva:X} (expected 0x6C0050)");
         }
 
         // API caméra (UnityEngine.CoreModule) utilisée par le module max_fov.
@@ -228,7 +228,7 @@ impl AmongUs {
                 camera_api = true;
             }
         }
-        tracing::info!("Camera API résolue : {camera_api}");
+        tracing::info!("Camera API resolved: {camera_api}");
 
         // API ShadowQuad (HudManager) pour retirer complètement l'ombre.
         let mut shadow_api = false;
@@ -274,7 +274,7 @@ impl AmongUs {
                 }
             }
         }
-        tracing::info!("Shadow API résolue : {shadow_api}");
+        tracing::info!("Shadow API resolved: {shadow_api}");
 
         Ok(Self {
             api,
@@ -313,7 +313,7 @@ impl AmongUs {
     /// Décrit ce qui a été résolu, pour diagnostiquer une version du jeu.
     pub fn readiness(&self) -> String {
         format!(
-            "data=0x{:X}, role=0x{:X}, role_type=0x{:X}, mort=0x{:X}, net=0x{:X}, pos=0x{:X}, équipe={}, nom={}, couleur={}, role_behaviour={}",
+            "data=0x{:X}, role=0x{:X}, role_type=0x{:X}, dead=0x{:X}, net=0x{:X}, pos=0x{:X}, team={}, name={}, color={}, role_behaviour={}",
             self.off_cached_data,
             self.off_role,
             self.off_role_type,

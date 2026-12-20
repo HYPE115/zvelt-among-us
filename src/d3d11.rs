@@ -82,11 +82,11 @@ impl Renderer {
 
         let mut vs = None;
         device.CreateVertexShader(vs_bytes, None, Some(&mut vs))?;
-        let vs = vs.ok_or_else(|| anyhow!("vertex shader non créé"))?;
+        let vs = vs.ok_or_else(|| anyhow!("vertex shader not created"))?;
 
         let mut ps = None;
         device.CreatePixelShader(ps_bytes, None, Some(&mut ps))?;
-        let ps = ps.ok_or_else(|| anyhow!("pixel shader non créé"))?;
+        let ps = ps.ok_or_else(|| anyhow!("pixel shader not created"))?;
 
         let elems = [
             D3D11_INPUT_ELEMENT_DESC {
@@ -119,7 +119,7 @@ impl Renderer {
         ];
         let mut input_layout = None;
         device.CreateInputLayout(&elems, vs_bytes, Some(&mut input_layout))?;
-        let input_layout = input_layout.ok_or_else(|| anyhow!("input layout non créé"))?;
+        let input_layout = input_layout.ok_or_else(|| anyhow!("input layout not created"))?;
 
         // Tampon constant : la matrice de projection 4x4.
         let cb_desc = D3D11_BUFFER_DESC {
@@ -132,7 +132,7 @@ impl Renderer {
         };
         let mut cb = None;
         device.CreateBuffer(&cb_desc, None, Some(&mut cb))?;
-        let cb = cb.ok_or_else(|| anyhow!("constant buffer non créé"))?;
+        let cb = cb.ok_or_else(|| anyhow!("constant buffer not created"))?;
 
         // État de blend : alpha classique d'imgui.
         let mut blend_desc = D3D11_BLEND_DESC::default();
@@ -148,7 +148,7 @@ impl Renderer {
         };
         let mut blend = None;
         device.CreateBlendState(&blend_desc, Some(&mut blend))?;
-        let blend = blend.ok_or_else(|| anyhow!("blend state non créé"))?;
+        let blend = blend.ok_or_else(|| anyhow!("blend state not created"))?;
 
         let rasterizer_desc = D3D11_RASTERIZER_DESC {
             FillMode: D3D11_FILL_SOLID,
@@ -164,7 +164,7 @@ impl Renderer {
         };
         let mut rasterizer = None;
         device.CreateRasterizerState(&rasterizer_desc, Some(&mut rasterizer))?;
-        let rasterizer = rasterizer.ok_or_else(|| anyhow!("rasterizer state non créé"))?;
+        let rasterizer = rasterizer.ok_or_else(|| anyhow!("rasterizer state not created"))?;
 
         let sampler_desc = D3D11_SAMPLER_DESC {
             Filter: D3D11_FILTER_MIN_MAG_MIP_LINEAR,
@@ -180,7 +180,7 @@ impl Renderer {
         };
         let mut sampler = None;
         device.CreateSamplerState(&sampler_desc, Some(&mut sampler))?;
-        let sampler = sampler.ok_or_else(|| anyhow!("sampler state non créé"))?;
+        let sampler = sampler.ok_or_else(|| anyhow!("sampler state not created"))?;
 
         // Texture de police.
         let tex_desc = D3D11_TEXTURE2D_DESC {
@@ -205,11 +205,11 @@ impl Renderer {
         };
         let mut texture = None;
         device.CreateTexture2D(&tex_desc, Some(&init), Some(&mut texture))?;
-        let texture = texture.ok_or_else(|| anyhow!("texture de police non créée"))?;
+        let texture = texture.ok_or_else(|| anyhow!("font texture not created"))?;
 
         let mut font_srv = None;
         device.CreateShaderResourceView(&texture, None, Some(&mut font_srv))?;
-        let font_srv = font_srv.ok_or_else(|| anyhow!("SRV de police non créé"))?;
+        let font_srv = font_srv.ok_or_else(|| anyhow!("font SRV not created"))?;
 
         Ok(Self {
             vs,
@@ -471,8 +471,8 @@ unsafe fn compile(src: &str, entry: &str, target: &str) -> Result<ID3DBlob> {
             let msg = errors
                 .as_ref()
                 .map(|e| String::from_utf8_lossy(blob_bytes(e)).to_string())
-                .unwrap_or_else(|| "D3DCompile a échoué".to_string());
-            Err(anyhow!("compilation du shader : {msg}"))
+                .unwrap_or_else(|| "D3DCompile failed".to_string());
+            Err(anyhow!("shader compilation: {msg}"))
         }
     }
 }

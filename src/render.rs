@@ -59,10 +59,10 @@ pub fn install_present_hook(shared: SharedState) -> Result<()> {
         tracing::info!("IDXGISwapChain::Present @ {present:p}");
 
         let original = MinHook::create_hook(present, present_detour as *mut c_void)
-            .map_err(|e| anyhow!("MH_CreateHook a échoué : {e}"))?;
+            .map_err(|e| anyhow!("MH_CreateHook failed: {e}"))?;
         ORIGINAL_PRESENT.store(original, Ordering::SeqCst);
 
-        MinHook::enable_hook(present).map_err(|e| anyhow!("MH_EnableHook a échoué : {e}"))?;
+        MinHook::enable_hook(present).map_err(|e| anyhow!("MH_EnableHook failed: {e}"))?;
     }
 
     Ok(())
@@ -129,7 +129,7 @@ unsafe fn present_address() -> Result<*mut c_void> {
         Some(&mut context),
     )?;
 
-    let swapchain = swapchain.ok_or_else(|| anyhow!("swapchain factice non créé"))?;
+    let swapchain = swapchain.ok_or_else(|| anyhow!("dummy swapchain not created"))?;
     let vtable = *(swapchain.as_raw() as *const *const *const c_void);
     let present = *vtable.add(8) as *mut c_void;
 

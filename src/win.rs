@@ -140,7 +140,7 @@ pub fn find_process(image_name: &str) -> Option<u32> {
 /// Injecte `dll` dans le processus `pid` via `CreateRemoteThread(LoadLibraryW)`.
 pub fn inject(pid: u32, dll: &Path) -> Result<()> {
     let path = std::fs::canonicalize(dll)
-        .map_err(|e| anyhow!("DLL introuvable ({}): {e}", dll.display()))?;
+        .map_err(|e| anyhow!("DLL not found ({}): {e}", dll.display()))?;
     let wide: Vec<u16> = path
         .as_os_str()
         .encode_wide()
@@ -149,9 +149,9 @@ pub fn inject(pid: u32, dll: &Path) -> Result<()> {
     let size = wide.len() * std::mem::size_of::<u16>();
 
     unsafe {
-        let kernel32 = module_base("kernel32.dll").ok_or_else(|| anyhow!("kernel32 introuvable"))?;
+        let kernel32 = module_base("kernel32.dll").ok_or_else(|| anyhow!("kernel32 not found"))?;
         let load_library = proc_address(kernel32, "LoadLibraryW")
-            .ok_or_else(|| anyhow!("LoadLibraryW introuvable"))?;
+            .ok_or_else(|| anyhow!("LoadLibraryW not found"))?;
 
         let process = OpenProcess(
             PROCESS_CREATE_THREAD
@@ -164,7 +164,7 @@ pub fn inject(pid: u32, dll: &Path) -> Result<()> {
         );
         if process.is_null() {
             return Err(anyhow!(
-                "OpenProcess a échoué : {} (essaie en administrateur si Among Us est élevé)",
+                "OpenProcess failed: {} (try running as administrator if Among Us is elevated)",
                 std::io::Error::last_os_error()
             ));
         }
@@ -179,7 +179,7 @@ pub fn inject(pid: u32, dll: &Path) -> Result<()> {
         if remote.is_null() {
             CloseHandle(process);
             return Err(anyhow!(
-                "VirtualAllocEx a échoué : {}",
+                "VirtualAllocEx failed: {}",
                 std::io::Error::last_os_error()
             ));
         }
@@ -190,7 +190,7 @@ pub fn inject(pid: u32, dll: &Path) -> Result<()> {
             VirtualFreeEx(process, remote, 0, MEM_RELEASE);
             CloseHandle(process);
             return Err(anyhow!(
-                "WriteProcessMemory a échoué : {}",
+                "WriteProcessMemory failed: {}",
                 std::io::Error::last_os_error()
             ));
         }
@@ -210,7 +210,7 @@ pub fn inject(pid: u32, dll: &Path) -> Result<()> {
             VirtualFreeEx(process, remote, 0, MEM_RELEASE);
             CloseHandle(process);
             return Err(anyhow!(
-                "CreateRemoteThread a échoué : {}",
+                "CreateRemoteThread failed: {}",
                 std::io::Error::last_os_error()
             ));
         }
@@ -225,7 +225,7 @@ pub fn inject(pid: u32, dll: &Path) -> Result<()> {
 
         if code == 0 {
             return Err(anyhow!(
-                "LoadLibraryW a échoué dans le processus cible (chemin invalide ou DLL incompatible 32/64 bits ?)"
+                "LoadLibraryW failed in the target process (invalid path or 32/64-bit DLL mismatch?)"
             ));
         }
     }

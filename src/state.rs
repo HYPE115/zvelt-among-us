@@ -30,7 +30,7 @@ pub fn new_shared() -> SharedState {
     Arc::new(Mutex::new(ToolStatus {
         attached: false,
         module_base: 0,
-        status: "Démarrage du module...".to_string(),
+        status: "Module starting...".to_string(),
         players: Vec::new(),
         logs: Vec::new(),
         last_update: None,
@@ -73,22 +73,22 @@ pub fn set_players(state: &SharedState, players: Vec<PlayerRow>) {
 /// Nom lisible d'un `AmongUs.GameOptions.RoleTypes`.
 pub fn role_label(role: u16) -> &'static str {
     match role {
-        0 => "Équipier",
+        0 => "Crewmate",
         1 => "Impostor",
-        2 => "Scientifique",
-        3 => "Ingénieur",
-        4 => "Ange Gardien",
-        5 => "Métamorphe",
-        6 => "Fantôme équipier",
-        7 => "Fantôme impostor",
-        8 => "Fêtard",
+        2 => "Scientist",
+        3 => "Engineer",
+        4 => "Guardian Angel",
+        5 => "Shapeshifter",
+        6 => "Crewmate Ghost",
+        7 => "Impostor Ghost",
+        8 => "Noisemaker",
         9 => "Phantom",
-        10 => "Traqueur",
-        12 => "Détective",
-        18 => "Vipère",
-        19 => "Juge",
-        21 => "Guide spirituel",
-        _ => "Inconnu",
+        10 => "Tracker",
+        12 => "Detective",
+        18 => "Viper",
+        19 => "Judge",
+        21 => "Spirit Guide",
+        _ => "Unknown",
     }
 }
 

@@ -40,7 +40,7 @@ pub extern "system" fn DllMain(
 
 fn boot() {
     init_file_logging();
-    tracing::info!("zvelt amongus chargé dans le processus");
+    tracing::info!("zvelt amongus loaded into process");
 
     let shared = state::new_shared();
     state::log(&shared, "DLL loaded into Among Us.");
@@ -53,11 +53,11 @@ fn boot() {
 
     match render::install_present_hook(shared.clone()) {
         Ok(()) => {
-            tracing::info!("hook Present installé");
+            tracing::info!("Present hook installed");
             state::log(&shared, "Present hook installed.");
         }
         Err(e) => {
-            tracing::error!("hook Present : {e}");
+            tracing::error!("Present hook: {e}");
             state::log(&shared, format!("Present hook failed: {e}"));
         }
     }
@@ -68,21 +68,21 @@ fn boot() {
         unsafe {
             match module::full_bright::install(base) {
                 Ok(()) => {
-                    tracing::info!("hook full bright installé");
+                    tracing::info!("Full bright hook installed");
                     state::log(&shared, "Full bright hook installed.");
                 }
                 Err(e) => {
-                    tracing::error!("hook full bright : {e}");
+                    tracing::error!("Full bright hook: {e}");
                     state::log(&shared, format!("Full bright hook failed: {e}"));
                 }
             }
             match module::max_fov::install(base) {
                 Ok(()) => {
-                    tracing::info!("hook max FOV installé");
+                    tracing::info!("Max FOV hook installed");
                     state::log(&shared, "Max FOV hook installed.");
                 }
                 Err(e) => {
-                    tracing::error!("hook max FOV : {e}");
+                    tracing::error!("Max FOV hook: {e}");
                     state::log(&shared, format!("Max FOV hook failed: {e}"));
                 }
             }
@@ -101,7 +101,7 @@ fn init_file_logging() {
                 .create(true)
                 .append(true)
                 .open(&path)
-                .expect("impossible d'ouvrir le fichier de log")
+                .expect("could not open the log file")
         })
         .try_init();
 }
@@ -115,7 +115,7 @@ fn monitor(shared: state::SharedState) {
             match unsafe { il2cpp::AmongUs::attach() } {
                 Ok(game) => {
                     let base = game.module_base;
-                    tracing::info!("IL2CPP attaché, GameAssembly @ 0x{base:X}");
+                    tracing::info!("IL2CPP attached, GameAssembly @ 0x{base:X}");
                     state::log(&shared, format!("IL2CPP attached (GameAssembly @ 0x{base:X})."));
                     state::log(&shared, format!("Reader : {}", game.readiness()));
                     tracing::info!("Lecteur : {}", game.readiness());

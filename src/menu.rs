@@ -744,7 +744,7 @@ fn other_tab(ui: &Ui, prefs: &mut Prefs, snap: &Snapshot) {
     ui.text("Menu key : LEFT SHIFT (toggle)");
     ui.text("Injected into Among Us - internal D3D11 menu");
     ui.separator();
-    ui.checkbox("Show journal", &mut prefs.show_log);
+    ui.checkbox("Show log", &mut prefs.show_log);
     ui.separator();
     ui.text_colored(cf(C_DIM), "zvelt amongus - Rust IL2CPP tool");
     ui.text_colored(
@@ -756,8 +756,8 @@ fn other_tab(ui: &Ui, prefs: &mut Prefs, snap: &Snapshot) {
 
     if prefs.show_log {
         ui.separator();
-        ui.text_colored(cf(C_DIM), "JOURNAL");
-        ui.child_window("##journal")
+        ui.text_colored(cf(C_DIM), "LOG");
+        ui.child_window("##log")
             .size([0.0, 150.0])
             .flags(WindowFlags::ALWAYS_VERTICAL_SCROLLBAR)
             .build(|| {
