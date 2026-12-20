@@ -1,17 +1,27 @@
 # Credits / references
 
-`zvelt amongus` is an original Rust implementation, but its features and
-techniques were designed after reading these open-source Among Us menus:
+`zvelt amongus` is an original Rust implementation.
 
-| Project | Author | Language | What it was used for |
-| --- | --- | --- | --- |
-| [AmongUsMenu](https://github.com/BitCrackers/AmongUsMenu) | BitCrackers | C++ (internal DLL) | Internal D3D11/ImGui menu architecture, `WorldToScreen` orthographic projection, ESP box/name/tracer rendering |
-| [TenkaiMenu](https://github.com/fugodev/TenkaiMenu) | fugodev | C# (BepInEx) | ESP/nametag/tracer feature ideas, tab organisation |
-| [AeroMenu](https://github.com/Aero-Apex/AeroMenu) | Aero-Apex | C# (BepInEx) | UI and feature organisation |
-| [Menace-Menu](https://github.com/omqitzrlyjames/Menace-Menu) | omqitzrlyjames | C# (BepInEx) | UI and feature organisation |
+## Technical references
 
-All four projects are licensed under the GNU General Public License v3.0.
-No source code from them is copied into this repository: only ideas,
-mathematical projections and public field/method knowledge were reused.
-If you ever copy actual code from one of these projects, this project must
-also be distributed under GPL-3.0.
+- [AmongUsMenu](https://github.com/BitCrackers/AmongUsMenu) (BitCrackers, C++, GPL-3.0):
+  reference for the internal menu architecture (D3D11 + ImGui `Present` hook)
+  and for the orthographic `WorldToScreen` projection used by the in-world ESP.
+
+## Projects consulted
+
+These projects were read while exploring Among Us modding, but nothing was
+taken from them: no code, no feature idea, no tab organisation.
+
+- [TenkaiMenu](https://github.com/fugodev/TenkaiMenu)
+- [AeroMenu](https://github.com/Aero-Apex/AeroMenu)
+- [Menace-Menu](https://github.com/omqitzrlyjames/Menace-Menu)
+
+The feature set and the tab organisation (Player / Role / Visual / World /
+Other) are the author's own choices.
+
+## License note
+
+All four projects above are licensed under GPL-3.0. No source code from them
+is copied into this repository. If code is ever copied from one of them, this
+project must also be distributed under GPL-3.0.
