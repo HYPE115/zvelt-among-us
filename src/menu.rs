@@ -258,6 +258,12 @@ fn draw_esp(ui: &Ui, prefs: &Prefs, snap: &Snapshot) {
     let center = [display[0] * 0.5, display[1] * 0.5];
     let scale = display[1] / 1080.0;
 
+    // Position réelle de la caméra (repli sur le joueur local si pas encore lue).
+    let mut camera = crate::module::max_fov::camera_pos();
+    if camera == [0.0, 0.0] {
+        camera = local.pos;
+    }
+
     ui.window("##esp_overlay")
         .position([0.0, 0.0], Condition::Always)
         .size(display, Condition::Always)
@@ -283,7 +289,7 @@ fn draw_esp(ui: &Ui, prefs: &Prefs, snap: &Snapshot) {
                     continue;
                 }
 
-                let d = [p.pos[0] - local.pos[0], p.pos[1] - local.pos[1]];
+                let d = [p.pos[0] - camera[0], p.pos[1] - camera[1]];
                 let sp = [center[0] + d[0] * view, center[1] - d[1] * view];
                 if sp[0] < -160.0
                     || sp[0] > display[0] + 160.0

@@ -213,17 +213,29 @@ impl AmongUs {
             tracing::info!("get_Data methodPointer RVA = 0x{rva:X} (expected 0x6C0050)");
         }
 
-        // API caméra (UnityEngine.CoreModule) utilisée par le module max_fov.
-        let camera_class = find_class_anywhere(&api, "UnityEngine", "Camera");
+        // API caméra (UnityEngine.CoreModule) utilisée par le module max_fov
+        // et par l'ESP (position réelle de la caméra).
         let mut camera_api = false;
-        if let Some(camera_class) = camera_class {
+        if let Some(camera_class) = find_class_anywhere(&api, "UnityEngine", "Camera") {
             let get_main = method(&api, camera_class, "get_main", 0);
             let set_ortho = method(&api, camera_class, "set_orthographicSize", 1);
-            if let (Some(get_main), Some(set_ortho)) = (get_main, set_ortho) {
+            let component_class = find_class_anywhere(&api, "UnityEngine", "Component");
+            let transform_class = find_class_anywhere(&api, "UnityEngine", "Transform");
+            let get_transform =
+                component_class.and_then(|c| method(&api, c, "get_transform", 0));
+            let get_position =
+                transform_class.and_then(|t| method(&api, t, "get_position", 0));
+
+            if let (Some(get_main), Some(set_ortho), Some(get_transform), Some(get_position)) =
+                (get_main, set_ortho, get_transform, get_position)
+            {
                 crate::module::max_fov::provide_api(
                     api.runtime_invoke as *mut c_void,
                     get_main,
                     set_ortho,
+                    get_transform,
+                    get_position,
+                    api.object_unbox as *mut c_void,
                 );
                 camera_api = true;
             }
