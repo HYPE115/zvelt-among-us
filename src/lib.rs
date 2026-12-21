@@ -51,7 +51,7 @@ fn boot() {
 
     let shared = state::new_shared();
     state::log(&shared, "DLL loaded into Among Us.");
-    state::log(&shared, "Press LEFT SHIFT to toggle the menu.");
+    state::log(&shared, "Press LEFT CTRL to toggle the menu.");
 
     {
         let shared = shared.clone();
@@ -83,10 +83,13 @@ fn boot() {
         let mut ok_role = install_game_hook(&shared, "Choose role", || unsafe {
             module::choose_role::install(base)
         });
+        let mut ok_vote = install_game_hook(&shared, "Anti vote", || unsafe {
+            module::anti_vote::install(base)
+        });
 
         // Un hook réussi réserve un pool mémoire proche de GameAssembly :
         // on retente une fois ceux qui ont échoué.
-        if ok_full || ok_fov || ok_role {
+        if ok_full || ok_fov || ok_role || ok_vote {
             if !ok_full {
                 ok_full = install_game_hook(&shared, "Full bright (retry)", || unsafe {
                     module::full_bright::install(base)
@@ -102,8 +105,13 @@ fn boot() {
                     module::choose_role::install(base)
                 });
             }
+            if !ok_vote {
+                ok_vote = install_game_hook(&shared, "Anti vote (retry)", || unsafe {
+                    module::anti_vote::install(base)
+                });
+            }
         }
-        let _ = (ok_full, ok_fov, ok_role);
+        let _ = (ok_full, ok_fov, ok_role, ok_vote);
     }
 }
 

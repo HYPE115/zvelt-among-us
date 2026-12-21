@@ -110,7 +110,7 @@ pub struct ModuleInfo {
 
 pub const MODULES: &[ModuleInfo] = &[
     ModuleInfo { id: "anti_cheat", category: Category::Other, state: ModuleState::Soon },
-    ModuleInfo { id: "anti_vote", category: Category::Player, state: ModuleState::Soon },
+    ModuleInfo { id: "anti_vote", category: Category::Player, state: ModuleState::Toggle },
     ModuleInfo { id: "auto_repair", category: Category::World, state: ModuleState::Soon },
     ModuleInfo { id: "ban_player", category: Category::Player, state: ModuleState::Soon },
     ModuleInfo { id: "choose_role", category: Category::Player, state: ModuleState::Toggle },
@@ -209,4 +209,20 @@ pub fn pretty(id: &str) -> String {
         }
     }
     out
+}
+
+/// Fonctionnalités qui n'ont d'effet réel que si on est l'hôte de la partie.
+pub fn host_only(id: &str) -> bool {
+    matches!(
+        id,
+        "anti_vote"
+            | "force_start"
+            | "force_end"
+            | "kick_player"
+            | "ban_player"
+            | "lobby_settings"
+            | "role_manager"
+            | "task_manager"
+            | "vote_manager"
+    )
 }

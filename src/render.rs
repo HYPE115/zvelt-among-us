@@ -305,7 +305,7 @@ struct Layer {
     shared: SharedState,
     prefs: Prefs,
     last_frame: Instant,
-    shift_down: bool,
+    toggle_down: bool,
     rtv: Option<ID3D11RenderTargetView>,
     rtv_tex: usize,
     rtv_size: (u32, u32),
@@ -347,7 +347,7 @@ impl Layer {
             shared,
             prefs: Prefs::default(),
             last_frame: Instant::now(),
-            shift_down: false,
+            toggle_down: false,
             rtv: None,
             rtv_tex: 0,
             rtv_size: (0, 0),
@@ -358,9 +358,9 @@ impl Layer {
     fn frame_and_render(&mut self, swapchain: &IDXGISwapChain) -> Result<()> {
         crate::menu::sync_modules(&mut self.prefs);
         unsafe {
-            // Bascule du menu avec Shift gauche.
-            let shift = (GetAsyncKeyState(VK_LSHIFT.0 as i32) as u16 & 0x8000) != 0;
-            if shift && !self.shift_down {
+            // Bascule du menu avec Ctrl gauche.
+            let toggle = (GetAsyncKeyState(VK_LCONTROL.0 as i32) as u16 & 0x8000) != 0;
+            if toggle && !self.toggle_down {
                 let visible = !MENU_VISIBLE.load(Ordering::SeqCst);
                 MENU_VISIBLE.store(visible, Ordering::SeqCst);
                 if visible {
@@ -376,7 +376,7 @@ impl Layer {
                     }
                 }
             }
-            self.shift_down = shift;
+            self.toggle_down = toggle;
 
             let visible = MENU_VISIBLE.load(Ordering::SeqCst);
             if !visible {

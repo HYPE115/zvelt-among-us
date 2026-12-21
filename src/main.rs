@@ -58,7 +58,7 @@ fn main() -> Result<()> {
 
     println!("Injecting {} into PID {pid}...", dll.display());
     among_us::win::inject(pid, &dll)?;
-    println!("DLL injected. Press Left Shift to open the zvelt amongus menu.");
+    println!("DLL injected. Press Left Ctrl to open the zvelt amongus menu.");
     Ok(())
 }
 

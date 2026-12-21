@@ -324,6 +324,44 @@ impl AmongUs {
         }
         tracing::info!("Choose role API resolved: {choose_role_api}");
 
+        // API anti_vote : réécriture des votes contre le joueur local.
+        let mut anti_vote_api = false;
+        if let Some(f_local) = f_local_player {
+            let player_id = offset(&api, player_class, "PlayerId");
+            let meeting = find_class(&api, image, "MeetingHud");
+            let vote_area = find_class(&api, image, "PlayerVoteArea");
+            tracing::info!(
+                "anti_vote: player_id={:?} MeetingHud={} PlayerVoteArea={}",
+                player_id,
+                meeting.is_some(),
+                vote_area.is_some()
+            );
+            if let (Some(player_id), Some(meeting), Some(vote_area)) =
+                (player_id, meeting, vote_area)
+            {
+                let states = offset(&api, meeting, "playerStates");
+                // Le nom IL2CPP réel d'un backing field garde les chevrons.
+                let voted_for = offset(&api, vote_area, "<VotedForId>k__BackingField")
+                    .or_else(|| offset(&api, vote_area, "_VotedForId_k__BackingField"));
+                tracing::info!(
+                    "anti_vote: playerStates={:?} VotedForId={:?}",
+                    states,
+                    voted_for
+                );
+                if let (Some(states), Some(voted_for)) = (states, voted_for) {
+                    crate::module::anti_vote::provide_api(
+                        api.field_static_get_value as *mut c_void,
+                        f_local,
+                        player_id,
+                        states,
+                        voted_for,
+                    );
+                    anti_vote_api = true;
+                }
+            }
+        }
+        tracing::info!("Anti vote API resolved: {anti_vote_api}");
+
         Ok(Self {
             api,
             module_base: module as usize,

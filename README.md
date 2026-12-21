@@ -29,7 +29,7 @@ Outputs:
 
 1. Launch Among Us
 2. Run `among_us_injector.exe`
-3. Press **Left Shift** to open / close the menu
+3. Press **Left Ctrl** to open / close the menu
 
 ## Features
 

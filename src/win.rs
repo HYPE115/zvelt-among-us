@@ -109,8 +109,8 @@ pub fn probe_alloc_near(base: usize) -> bool {
     false
 }
 
-/// Code virtuel de la touche Shift gauche.
-pub const VK_LSHIFT: i32 = 0xA0;
+/// Code virtuel de la touche Ctrl gauche.
+pub const VK_LCONTROL: i32 = 0xA2;
 
 /// Base d'un module déjà chargé dans le processus courant.
 pub unsafe fn module_base(name: &str) -> Option<Hmodule> {

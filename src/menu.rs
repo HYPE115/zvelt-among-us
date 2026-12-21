@@ -4,7 +4,7 @@
 //! Other à gauche.
 
 use crate::module::{
-    default_enabled, pretty, Category, ModuleInfo, ModuleState, MODULES,
+    default_enabled, host_only, pretty, Category, ModuleInfo, ModuleState, MODULES,
 };
 use crate::state::{PlayerRow, SharedState};
 use imgui::*;
@@ -82,6 +82,7 @@ pub struct Prefs {
     pub only_impostors: bool,
     pub color_names: bool,
     pub show_log: bool,
+    pub debug_modules: bool,
     pub radar_range: f32,
     // ESP in-world
     pub esp_players: bool,
@@ -129,6 +130,7 @@ impl Default for Prefs {
             only_impostors: false,
             color_names: true,
             show_log: true,
+            debug_modules: false,
             radar_range: 500.0,
             esp_players: false,
             esp_boxes: true,
@@ -235,7 +237,7 @@ pub fn draw(ui: &Ui, state: &SharedState, prefs: &mut Prefs, show_menu: bool) {
                 format!("- {} player(s) - {}", snap.players.len(), snap.status),
             );
             ui.same_line_with_pos((ui.window_content_region_max()[0] - 110.0).max(0.0));
-            if ui.button("Hide (Shift)") {
+            if ui.button("Hide (Ctrl)") {
                 prefs.close_requested = true;
             }
         });
@@ -251,6 +253,16 @@ pub fn sync_modules(prefs: &mut Prefs) {
     crate::module::full_bright::set_enabled(prefs.module_on("full_bright"));
     crate::module::max_fov::set_enabled(prefs.module_on("max_fov"));
     crate::module::max_fov::set_size(prefs.fov_size);
+    crate::module::anti_vote::set_enabled(prefs.module_on("anti_vote"));
+}
+
+fn module_label(id: &str) -> String {
+    let name = pretty(id);
+    if host_only(id) {
+        format!("{name} (host)")
+    } else {
+        name
+    }
 }
 
 fn modules_section(ui: &Ui, prefs: &mut Prefs, category: Category) {
@@ -260,11 +272,16 @@ fn modules_section(ui: &Ui, prefs: &mut Prefs, category: Category) {
     for m in MODULES.iter().filter(|m| m.category == category) {
         match m.state {
             ModuleState::Active => {
-                ui.text_colored(cf(C_GREEN), format!("{}  [active]", pretty(m.id)));
+                if prefs.debug_modules {
+                    ui.text_colored(
+                        cf(C_GREEN),
+                        format!("{}  [active]", module_label(m.id)),
+                    );
+                }
             }
             ModuleState::Toggle => {
                 let value = prefs.module(m.id);
-                ui.checkbox(pretty(m.id), value);
+                ui.checkbox(module_label(m.id), value);
             }
             ModuleState::Soon => planned.push(m),
         }
@@ -278,7 +295,7 @@ fn modules_section(ui: &Ui, prefs: &mut Prefs, category: Category) {
             for m in planned {
                 let _disabled = ui.begin_disabled(true);
                 let mut off = false;
-                ui.checkbox(format!("{} (soon)", pretty(m.id)), &mut off);
+                ui.checkbox(format!("{} (soon)", module_label(m.id)), &mut off);
             }
         }
     }
@@ -318,7 +335,7 @@ fn player_tab(ui: &Ui, prefs: &mut Prefs, snap: &Snapshot) {
     if prefs.module_on("choose_role") {
         ui.separator();
         ui.text_colored(cf(C_YELLOW), "CHOOSE ROLE");
-        ui.text_colored(cf(C_DIM), "Host only - applied when the match starts.");
+        ui.text_colored(cf(C_DIM), "Applied when the match starts.");
 
         let current = crate::module::choose_role::chosen();
         let preview = current.map(crate::state::role_label).unwrap_or("None");
@@ -596,10 +613,12 @@ fn world_tab(ui: &Ui, prefs: &mut Prefs, snap: &Snapshot) {
 fn other_tab(ui: &Ui, prefs: &mut Prefs, snap: &Snapshot) {
     ui.dummy([0.0, 2.0]);
     ui.text_colored(cf(C_RED), "OTHER");
-    ui.text("Menu key : LEFT SHIFT (toggle)");
+    ui.text("Menu key : LEFT CTRL (toggle)");
     ui.text("Injected into Among Us - internal D3D11 menu");
     ui.separator();
     ui.checkbox("Show log", &mut prefs.show_log);
+    ui.same_line();
+    ui.checkbox("Debug (show active modules)", &mut prefs.debug_modules);
     ui.separator();
     ui.text_colored(cf(C_DIM), "zvelt amongus - Rust IL2CPP tool");
     ui.text_colored(
