@@ -17,17 +17,14 @@ pub mod esp;
 pub mod event_handler;
 pub mod force_end;
 pub mod force_start;
-pub mod freecam;
 pub mod full_bright;
 pub mod game_hooks;
 pub mod game_manager;
 pub mod ghost_esp;
-pub mod god_mode;
 pub mod harmony;
 pub mod hotkeys;
 pub mod il2cpp_interop;
 pub mod imgui;
-pub mod impostor_finder;
 pub mod instant_kill;
 pub mod kick_player;
 pub mod kill_cooldown;
@@ -35,7 +32,6 @@ pub mod kill_distance;
 pub mod lights_control;
 pub mod lobby_settings;
 pub mod logger;
-pub mod map_teleport;
 pub mod max_fov;
 pub mod memory_manager;
 pub mod minimap;
@@ -43,14 +39,10 @@ pub mod no_clip;
 pub mod notifications;
 pub mod offset_manager;
 pub mod panic_button;
-pub mod player_clone;
 pub mod player_esp;
-pub mod player_follow;
-pub mod player_freeze;
 pub mod player_information;
 pub mod player_list;
 pub mod player_manager;
-pub mod player_morph;
 pub mod player_revive;
 pub mod player_teleport;
 pub mod player_tracker;
@@ -123,17 +115,14 @@ pub const MODULES: &[ModuleInfo] = &[
     ModuleInfo { id: "event_handler", category: Category::World, state: ModuleState::Active },
     ModuleInfo { id: "force_end", category: Category::Player, state: ModuleState::Soon },
     ModuleInfo { id: "force_start", category: Category::Player, state: ModuleState::Soon },
-    ModuleInfo { id: "freecam", category: Category::Esp, state: ModuleState::Soon },
     ModuleInfo { id: "full_bright", category: Category::World, state: ModuleState::Toggle },
     ModuleInfo { id: "game_hooks", category: Category::World, state: ModuleState::Active },
     ModuleInfo { id: "game_manager", category: Category::World, state: ModuleState::Soon },
     ModuleInfo { id: "ghost_esp", category: Category::Esp, state: ModuleState::Soon },
-    ModuleInfo { id: "god_mode", category: Category::Player, state: ModuleState::Soon },
     ModuleInfo { id: "harmony", category: Category::World, state: ModuleState::Soon },
     ModuleInfo { id: "hotkeys", category: Category::Other, state: ModuleState::Active },
     ModuleInfo { id: "il2cpp_interop", category: Category::World, state: ModuleState::Active },
     ModuleInfo { id: "imgui", category: Category::Other, state: ModuleState::Active },
-    ModuleInfo { id: "impostor_finder", category: Category::Esp, state: ModuleState::Soon },
     ModuleInfo { id: "instant_kill", category: Category::Player, state: ModuleState::Soon },
     ModuleInfo { id: "kick_player", category: Category::Player, state: ModuleState::Soon },
     ModuleInfo { id: "kill_cooldown", category: Category::Player, state: ModuleState::Soon },
@@ -141,7 +130,6 @@ pub const MODULES: &[ModuleInfo] = &[
     ModuleInfo { id: "lights_control", category: Category::World, state: ModuleState::Soon },
     ModuleInfo { id: "lobby_settings", category: Category::World, state: ModuleState::Soon },
     ModuleInfo { id: "logger", category: Category::Other, state: ModuleState::Active },
-    ModuleInfo { id: "map_teleport", category: Category::Esp, state: ModuleState::Soon },
     ModuleInfo { id: "max_fov", category: Category::World, state: ModuleState::Toggle },
     ModuleInfo { id: "memory_manager", category: Category::World, state: ModuleState::Active },
     ModuleInfo { id: "minimap", category: Category::Esp, state: ModuleState::Soon },
@@ -149,14 +137,10 @@ pub const MODULES: &[ModuleInfo] = &[
     ModuleInfo { id: "notifications", category: Category::Other, state: ModuleState::Active },
     ModuleInfo { id: "offset_manager", category: Category::World, state: ModuleState::Active },
     ModuleInfo { id: "panic_button", category: Category::Other, state: ModuleState::Soon },
-    ModuleInfo { id: "player_clone", category: Category::Player, state: ModuleState::Soon },
     ModuleInfo { id: "player_esp", category: Category::Esp, state: ModuleState::Soon },
-    ModuleInfo { id: "player_follow", category: Category::Player, state: ModuleState::Soon },
-    ModuleInfo { id: "player_freeze", category: Category::Player, state: ModuleState::Soon },
     ModuleInfo { id: "player_information", category: Category::Player, state: ModuleState::Active },
     ModuleInfo { id: "player_list", category: Category::Player, state: ModuleState::Active },
     ModuleInfo { id: "player_manager", category: Category::World, state: ModuleState::Soon },
-    ModuleInfo { id: "player_morph", category: Category::Player, state: ModuleState::Soon },
     ModuleInfo { id: "player_revive", category: Category::Player, state: ModuleState::Soon },
     ModuleInfo { id: "player_teleport", category: Category::Player, state: ModuleState::Soon },
     ModuleInfo { id: "player_tracker", category: Category::Player, state: ModuleState::Soon },
