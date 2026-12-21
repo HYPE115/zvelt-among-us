@@ -299,46 +299,18 @@ fn draw_esp(ui: &Ui, prefs: &Prefs, snap: &Snapshot) {
                     continue;
                 }
 
-                let distance = (d[0] * d[0] + d[1] * d[1]).sqrt();
-                let color = if prefs.esp_role_colors {
-                    if p.is_impostor {
-                        col(C_RED)
-                    } else {
-                        col(C_GREEN)
-                    }
+                // Rôle au-dessus de la tête, rouge impostor / vert crewmate.
+                let color = if p.is_impostor {
+                    col(C_RED)
                 } else {
-                    colf(p.color)
+                    col(C_GREEN)
                 };
-
-                let box_w = 35.0 * scale;
-                let box_h = 120.0 * scale;
-                let top = [sp[0], sp[1] - box_h];
-
-                if prefs.esp_boxes {
-                    dl.add_rect([top[0] - box_w, top[1]], [sp[0] + box_w, sp[1]], color)
-                        .thickness(2.0)
-                        .rounding(2.0)
-                        .build();
-                }
-
-                let mut text_y = top[1] - 15.0;
-                if prefs.esp_names {
-                    dl.add_text([sp[0] - box_w, text_y], col(C_TEXT), &p.name);
-                    text_y -= 14.0;
-                }
-                if prefs.esp_roles && prefs.reveal_roles {
-                    dl.add_text([sp[0] - box_w, text_y], color, &p.role_label);
-                }
-                if prefs.esp_distance {
-                    dl.add_text(
-                        [sp[0] - box_w, sp[1] + 4.0],
-                        color,
-                        format!("[{distance:.0}m]"),
-                    );
-                }
-                if prefs.esp_tracers {
-                    dl.add_line(center, sp, color).thickness(1.0).build();
-                }
+                let size = ui.calc_text_size(&p.role_label);
+                dl.add_text(
+                    [sp[0] - size[0] * 0.5, sp[1] - 130.0 * scale],
+                    color,
+                    &p.role_label,
+                );
             }
         });
 }
