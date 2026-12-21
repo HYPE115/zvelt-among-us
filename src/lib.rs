@@ -6,6 +6,7 @@
 //!   dans la fenêtre du jeu.
 
 pub mod d3d11;
+pub mod detour;
 pub mod il2cpp;
 pub mod menu;
 pub mod module;
@@ -42,6 +43,12 @@ fn boot() {
     init_file_logging();
     tracing::info!("zvelt amongus loaded into process");
 
+    let previous_hook = std::panic::take_hook();
+    std::panic::set_hook(Box::new(move |info| {
+        tracing::error!("PANIC: {info}");
+        previous_hook(info);
+    }));
+
     let shared = state::new_shared();
     state::log(&shared, "DLL loaded into Among Us.");
     state::log(&shared, "Press LEFT SHIFT to toggle the menu.");
@@ -62,30 +69,58 @@ fn boot() {
         }
     }
 
-    // Hooks des fonctions du jeu (full bright / max FOV).
+    // Hooks des fonctions du jeu (full bright / max FOV / choose role).
     if let Some(base) = unsafe { win::module_base("GameAssembly.dll") } {
         let base = base as usize;
-        unsafe {
-            match module::full_bright::install(base) {
-                Ok(()) => {
-                    tracing::info!("Full bright hook installed");
-                    state::log(&shared, "Full bright hook installed.");
-                }
-                Err(e) => {
-                    tracing::error!("Full bright hook: {e}");
-                    state::log(&shared, format!("Full bright hook failed: {e}"));
-                }
+        tracing::info!("probe alloc near GameAssembly: {}", win::probe_alloc_near(base));
+
+        let mut ok_full = install_game_hook(&shared, "Full bright", || unsafe {
+            module::full_bright::install(base)
+        });
+        let mut ok_fov = install_game_hook(&shared, "Max FOV", || unsafe {
+            module::max_fov::install(base)
+        });
+        let mut ok_role = install_game_hook(&shared, "Choose role", || unsafe {
+            module::choose_role::install(base)
+        });
+
+        // Un hook réussi réserve un pool mémoire proche de GameAssembly :
+        // on retente une fois ceux qui ont échoué.
+        if ok_full || ok_fov || ok_role {
+            if !ok_full {
+                ok_full = install_game_hook(&shared, "Full bright (retry)", || unsafe {
+                    module::full_bright::install(base)
+                });
             }
-            match module::max_fov::install(base) {
-                Ok(()) => {
-                    tracing::info!("Max FOV hook installed");
-                    state::log(&shared, "Max FOV hook installed.");
-                }
-                Err(e) => {
-                    tracing::error!("Max FOV hook: {e}");
-                    state::log(&shared, format!("Max FOV hook failed: {e}"));
-                }
+            if !ok_fov {
+                ok_fov = install_game_hook(&shared, "Max FOV (retry)", || unsafe {
+                    module::max_fov::install(base)
+                });
             }
+            if !ok_role {
+                ok_role = install_game_hook(&shared, "Choose role (retry)", || unsafe {
+                    module::choose_role::install(base)
+                });
+            }
+        }
+        let _ = (ok_full, ok_fov, ok_role);
+    }
+}
+
+fn install_game_hook<F>(shared: &state::SharedState, name: &str, install: F) -> bool
+where
+    F: FnOnce() -> Result<(), String>,
+{
+    match install() {
+        Ok(()) => {
+            tracing::info!("{name} hook installed");
+            state::log(shared, format!("{name} hook installed."));
+            true
+        }
+        Err(e) => {
+            tracing::error!("{name} hook: {e}");
+            state::log(shared, format!("{name} hook failed: {e}"));
+            false
         }
     }
 }

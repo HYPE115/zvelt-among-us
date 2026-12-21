@@ -5,10 +5,11 @@
 //! Among Us la réinitialise à chaque frame. Il publie aussi la taille ortho et
 //! la position réelle de la caméra pour l'ESP.
 
-use minhook::MinHook;
+use crate::detour::Detour;
 use std::ffi::c_void;
 use std::ptr;
 use std::sync::atomic::{AtomicBool, AtomicPtr, AtomicU32, Ordering};
+use std::sync::OnceLock;
 
 pub static ENABLED: AtomicBool = AtomicBool::new(false);
 
@@ -17,7 +18,7 @@ static CURRENT_ORTHO_BITS: AtomicU32 = AtomicU32::new((3.0f32).to_bits());
 static CAMERA_X_BITS: AtomicU32 = AtomicU32::new(0);
 static CAMERA_Y_BITS: AtomicU32 = AtomicU32::new(0);
 
-static ORIGINAL_UPDATE: AtomicPtr<c_void> = AtomicPtr::new(ptr::null_mut());
+static UPDATE: OnceLock<Detour<UpdateFn>> = OnceLock::new();
 
 // API IL2CPP fournie par `il2cpp::AmongUs::attach`.
 static INVOKE: AtomicPtr<c_void> = AtomicPtr::new(ptr::null_mut());
@@ -36,7 +37,7 @@ type InvokeFn = unsafe extern "C" fn(
     *mut *mut c_void,
     *mut *mut c_void,
 ) -> *mut c_void;
-type UpdateFn = unsafe extern "system" fn(*mut c_void, *mut c_void);
+type UpdateFn = unsafe extern "C" fn(*mut c_void, *mut c_void);
 type UnboxFn = unsafe extern "C" fn(*mut c_void) -> *mut c_void;
 
 pub fn set_enabled(value: bool) {
@@ -85,18 +86,14 @@ pub fn provide_api(
 /// # Safety
 /// `module_base` doit être la base chargée de GameAssembly.dll.
 pub unsafe fn install(module_base: usize) -> Result<(), String> {
-    let target = module_base + FOLLOWER_CAMERA_UPDATE;
-    let original = MinHook::create_hook(target as *mut c_void, update_detour as *mut c_void)
-        .map_err(|e| format!("MinHook create_hook 0x{target:X}: {e}"))?;
-    ORIGINAL_UPDATE.store(original, Ordering::SeqCst);
-    MinHook::enable_hook(target as *mut c_void)
-        .map_err(|e| format!("MinHook enable_hook 0x{target:X}: {e}"))?;
-    Ok(())
+    let target: UpdateFn = std::mem::transmute(module_base + FOLLOWER_CAMERA_UPDATE);
+    Detour::install(&UPDATE, target, update_detour)
 }
 
-unsafe extern "system" fn update_detour(this: *mut c_void, method: *mut c_void) {
-    let original: UpdateFn = std::mem::transmute(ORIGINAL_UPDATE.load(Ordering::SeqCst));
-    original(this, method);
+unsafe extern "C" fn update_detour(this: *mut c_void, method: *mut c_void) {
+    if let Some(detour) = UPDATE.get() {
+        detour.call(this, method);
+    }
 
     crate::module::full_bright::tick_shadows();
 

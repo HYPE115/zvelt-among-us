@@ -313,6 +313,17 @@ impl AmongUs {
         }
         tracing::info!("Shadow API resolved: {shadow_api}");
 
+        // API choose_role : forcer le rôle local à l'attribution.
+        let mut choose_role_api = false;
+        if let Some(f_local) = f_local_player {
+            crate::module::choose_role::provide_api(
+                f_local,
+                api.field_static_get_value as *mut c_void,
+            );
+            choose_role_api = true;
+        }
+        tracing::info!("Choose role API resolved: {choose_role_api}");
+
         Ok(Self {
             api,
             module_base: module as usize,

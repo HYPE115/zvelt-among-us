@@ -7,6 +7,7 @@ pub mod anti_cheat;
 pub mod anti_vote;
 pub mod auto_repair;
 pub mod ban_player;
+pub mod choose_role;
 pub mod config_manager;
 pub mod config_system;
 pub mod console;
@@ -112,12 +113,13 @@ pub const MODULES: &[ModuleInfo] = &[
     ModuleInfo { id: "anti_vote", category: Category::Player, state: ModuleState::Soon },
     ModuleInfo { id: "auto_repair", category: Category::World, state: ModuleState::Soon },
     ModuleInfo { id: "ban_player", category: Category::Player, state: ModuleState::Soon },
+    ModuleInfo { id: "choose_role", category: Category::Player, state: ModuleState::Toggle },
     ModuleInfo { id: "config_manager", category: Category::Other, state: ModuleState::Soon },
     ModuleInfo { id: "config_system", category: Category::Other, state: ModuleState::Soon },
     ModuleInfo { id: "console", category: Category::Other, state: ModuleState::Soon },
     ModuleInfo { id: "dead_body_esp", category: Category::Esp, state: ModuleState::Soon },
     ModuleInfo { id: "door_control", category: Category::World, state: ModuleState::Soon },
-    ModuleInfo { id: "esp", category: Category::Esp, state: ModuleState::Toggle },
+    ModuleInfo { id: "esp", category: Category::Esp, state: ModuleState::Soon },
     ModuleInfo { id: "event_handler", category: Category::World, state: ModuleState::Active },
     ModuleInfo { id: "force_end", category: Category::Player, state: ModuleState::Soon },
     ModuleInfo { id: "force_start", category: Category::Player, state: ModuleState::Soon },

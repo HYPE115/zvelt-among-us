@@ -49,6 +49,8 @@ extern "system" {
     fn GetProcAddress(module: Hmodule, name: *const u8) -> *mut c_void;
     pub fn DisableThreadLibraryCalls(module: Hmodule) -> i32;
     pub fn GetCurrentProcessId() -> u32;
+    fn VirtualAlloc(addr: *mut c_void, size: usize, ty: u32, protect: u32) -> *mut c_void;
+    fn VirtualFree(addr: *mut c_void, size: usize, ty: u32) -> i32;
 
     fn OpenProcess(access: u32, inherit: i32, pid: u32) -> Handle;
     fn CloseHandle(h: Handle) -> i32;
@@ -86,6 +88,25 @@ extern "system" {
 /// État d'une touche du clavier, même quand la fenêtre du menu n'a pas le focus.
 pub fn key_down(vk: i32) -> bool {
     unsafe { (GetAsyncKeyState(vk) as u16 & 0x8000) != 0 }
+}
+
+/// Teste si on peut réserver une page exécutable à proximité d'une adresse
+/// (ce que MinHook doit faire pour poser un trampoline).
+pub fn probe_alloc_near(base: usize) -> bool {
+    const MEM_COMMIT_RESERVE: u32 = 0x3000;
+    const PAGE_EXECUTE_READWRITE: u32 = 0x40;
+    const MEM_RELEASE: u32 = 0x8000;
+    for delta in [0x0100_0000usize, 0x4000_0000, 0x7000_0000] {
+        unsafe {
+            let hint = (base + delta) as *mut c_void;
+            let p = VirtualAlloc(hint, 0x1000, MEM_COMMIT_RESERVE, PAGE_EXECUTE_READWRITE);
+            if !p.is_null() {
+                VirtualFree(p, 0, MEM_RELEASE);
+                return true;
+            }
+        }
+    }
+    false
 }
 
 /// Code virtuel de la touche Shift gauche.

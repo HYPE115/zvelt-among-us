@@ -4,10 +4,11 @@
 //! Les joueurs (et tout ce qui est masqué par le brouillard) deviennent
 //! visibles même derrière un mur, dans la limite de la caméra.
 
-use minhook::MinHook;
+use crate::detour::Detour;
 use std::ffi::c_void;
 use std::ptr;
 use std::sync::atomic::{AtomicBool, AtomicPtr, AtomicUsize, Ordering};
+use std::sync::OnceLock;
 
 pub static ENABLED: AtomicBool = AtomicBool::new(false);
 
@@ -98,13 +99,13 @@ pub unsafe fn tick_shadows() {
     }
 }
 
-type LightFn = unsafe extern "system" fn(*mut c_void, *mut c_void, *mut c_void) -> f32;
+type LightFn = unsafe extern "C" fn(*mut c_void, *mut c_void, *mut c_void) -> f32;
 type InvokeFn =
     unsafe extern "C" fn(*mut c_void, *mut c_void, *mut *mut c_void, *mut *mut c_void) -> *mut c_void;
 type StaticGetFn = unsafe extern "C" fn(*mut c_void, *mut c_void);
 
-static ORIGINAL_SHIP: AtomicPtr<c_void> = AtomicPtr::new(ptr::null_mut());
-static ORIGINAL_AIRSHIP: AtomicPtr<c_void> = AtomicPtr::new(ptr::null_mut());
+static SHIP_HOOK: OnceLock<Detour<LightFn>> = OnceLock::new();
+static AIRSHIP_HOOK: OnceLock<Detour<LightFn>> = OnceLock::new();
 
 // API du ShadowQuad (HudManager) pour enlever complètement l'ombre.
 static INVOKE: AtomicPtr<c_void> = AtomicPtr::new(ptr::null_mut());
@@ -125,33 +126,21 @@ const AIRSHIP_CALCULATE_LIGHT_RADIUS: usize = 0x5885F0;
 /// # Safety
 /// `module_base` doit être la base chargée de GameAssembly.dll.
 pub unsafe fn install(module_base: usize) -> Result<(), String> {
-    hook(
-        module_base + SHIPSTATUS_CALCULATE_LIGHT_RADIUS,
-        &ORIGINAL_SHIP,
-        detour_ship,
-    )?;
-    hook(
-        module_base + AIRSHIP_CALCULATE_LIGHT_RADIUS,
-        &ORIGINAL_AIRSHIP,
-        detour_airship,
-    )?;
+    let ship: LightFn =
+        std::mem::transmute(module_base + SHIPSTATUS_CALCULATE_LIGHT_RADIUS);
+    let airship: LightFn =
+        std::mem::transmute(module_base + AIRSHIP_CALCULATE_LIGHT_RADIUS);
+
+    // On tente les deux même si le premier échoue : un échec d'allocation peut
+    // être résolu par le second (pool mémoire partagé), puis on retente.
+    let ship_result = Detour::install(&SHIP_HOOK, ship, detour_ship);
+    let airship_result = Detour::install(&AIRSHIP_HOOK, airship, detour_airship);
+    ship_result?;
+    airship_result?;
     Ok(())
 }
 
-unsafe fn hook(
-    target: usize,
-    original: &AtomicPtr<c_void>,
-    detour: LightFn,
-) -> Result<(), String> {
-    let orig = MinHook::create_hook(target as *mut c_void, detour as *mut c_void)
-        .map_err(|e| format!("MinHook create_hook 0x{target:X}: {e}"))?;
-    original.store(orig, Ordering::SeqCst);
-    MinHook::enable_hook(target as *mut c_void)
-        .map_err(|e| format!("MinHook enable_hook 0x{target:X}: {e}"))?;
-    Ok(())
-}
-
-unsafe extern "system" fn detour_ship(
+unsafe extern "C" fn detour_ship(
     this: *mut c_void,
     player: *mut c_void,
     method: *mut c_void,
@@ -159,11 +148,13 @@ unsafe extern "system" fn detour_ship(
     if ENABLED.load(Ordering::Relaxed) {
         return 10.0;
     }
-    let original: LightFn = std::mem::transmute(ORIGINAL_SHIP.load(Ordering::SeqCst));
-    original(this, player, method)
+    match SHIP_HOOK.get() {
+        Some(detour) => detour.call(this, player, method),
+        None => 0.0,
+    }
 }
 
-unsafe extern "system" fn detour_airship(
+unsafe extern "C" fn detour_airship(
     this: *mut c_void,
     player: *mut c_void,
     method: *mut c_void,
@@ -171,6 +162,8 @@ unsafe extern "system" fn detour_airship(
     if ENABLED.load(Ordering::Relaxed) {
         return 10.0;
     }
-    let original: LightFn = std::mem::transmute(ORIGINAL_AIRSHIP.load(Ordering::SeqCst));
-    original(this, player, method)
+    match AIRSHIP_HOOK.get() {
+        Some(detour) => detour.call(this, player, method),
+        None => 0.0,
+    }
 }

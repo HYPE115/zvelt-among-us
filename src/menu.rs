@@ -171,7 +171,6 @@ const TABS: [&str; 5] = ["Player", "Role", "Visual", "World", "Other"];
 /// Dessine l'ESP (même sans menu ouvert) puis le menu si demandé.
 pub fn draw(ui: &Ui, state: &SharedState, prefs: &mut Prefs, show_menu: bool) {
     let snap = snapshot(state);
-    draw_esp(ui, prefs, &snap);
     if !show_menu {
         return;
     }
@@ -238,79 +237,6 @@ pub fn draw(ui: &Ui, state: &SharedState, prefs: &mut Prefs, show_menu: bool) {
             ui.same_line_with_pos((ui.window_content_region_max()[0] - 110.0).max(0.0));
             if ui.button("Hide (Shift)") {
                 prefs.close_requested = true;
-            }
-        });
-}
-
-/// ESP "in-world" : positionne les joueurs à l'écran avec la même projection
-/// orthographique que AmongUsMenu (caméra centrée sur le joueur local).
-fn draw_esp(ui: &Ui, prefs: &Prefs, snap: &Snapshot) {
-    if !prefs.esp_players {
-        return;
-    }
-    let Some(local) = snap.players.iter().find(|p| p.is_local) else {
-        return;
-    };
-    let display = ui.io().display_size;
-    // Échelle monde -> écran d'une caméra orthographique : h / (2 * orthoSize).
-    let ortho = crate::module::max_fov::current_ortho().max(1.0);
-    let view = display[1] / (2.0 * ortho);
-    let center = [display[0] * 0.5, display[1] * 0.5];
-    let scale = display[1] / 1080.0;
-
-    // Position réelle de la caméra (repli sur le joueur local si pas encore lue).
-    let mut camera = crate::module::max_fov::camera_pos();
-    if camera == [0.0, 0.0] {
-        camera = local.pos;
-    }
-
-    ui.window("##esp_overlay")
-        .position([0.0, 0.0], Condition::Always)
-        .size(display, Condition::Always)
-        .bg_alpha(0.0)
-        .flags(
-            WindowFlags::NO_BACKGROUND
-                | WindowFlags::NO_INPUTS
-                | WindowFlags::NO_TITLE_BAR
-                | WindowFlags::NO_MOVE
-                | WindowFlags::NO_RESIZE
-                | WindowFlags::NO_COLLAPSE
-                | WindowFlags::NO_SCROLLBAR
-                | WindowFlags::NO_SAVED_SETTINGS
-                | WindowFlags::NO_NAV,
-        )
-        .build(|| {
-            let dl = ui.get_window_draw_list();
-            for p in snap.players.iter().filter(|p| !p.is_local) {
-                if p.is_dead && !prefs.show_dead {
-                    continue;
-                }
-                if prefs.only_impostors && !p.is_impostor {
-                    continue;
-                }
-
-                let d = [p.pos[0] - camera[0], p.pos[1] - camera[1]];
-                let sp = [center[0] + d[0] * view, center[1] - d[1] * view];
-                if sp[0] < -160.0
-                    || sp[0] > display[0] + 160.0
-                    || sp[1] < -160.0
-                    || sp[1] > display[1] + 160.0
-                {
-                    continue;
-                }
-
-                // Rôle au-dessus de la tête, rouge impostor / vert crewmate.
-                let color = if p.is_impostor {
-                    col(C_RED)
-                } else {
-                    col(C_GREEN)
-                };
-                let size = ui.calc_text_size(&p.role_label);
-                dl.add_text(
-                    [sp[0] - size[0] * 0.5, sp[1] - 130.0 * scale],
-                    color,
-                    &p.role_label,
-                );
             }
         });
 }
@@ -388,6 +314,46 @@ fn player_tab(ui: &Ui, prefs: &mut Prefs, snap: &Snapshot) {
 
     ui.separator();
     modules_section(ui, prefs, Category::Player);
+
+    if prefs.module_on("choose_role") {
+        ui.separator();
+        ui.text_colored(cf(C_YELLOW), "CHOOSE ROLE");
+        ui.text_colored(cf(C_DIM), "Host only - applied when the match starts.");
+
+        let current = crate::module::choose_role::chosen();
+        let preview = current.map(crate::state::role_label).unwrap_or("None");
+
+        if let Some(_combo) = ui.begin_combo("##choose_role", preview) {
+            ui.text_colored(cf(C_RED), "IMPOSTOR");
+            for (name, value) in crate::module::choose_role::IMPOSTOR_ROLES {
+                if ui
+                    .selectable_config(*name)
+                    .selected(current == Some(*value))
+                    .build()
+                {
+                    crate::module::choose_role::set_chosen(*value);
+                }
+            }
+            ui.separator();
+            ui.text_colored(cf(C_GREEN), "CREWMATE");
+            for (name, value) in crate::module::choose_role::CREWMATE_ROLES {
+                if ui
+                    .selectable_config(*name)
+                    .selected(current == Some(*value))
+                    .build()
+                {
+                    crate::module::choose_role::set_chosen(*value);
+                }
+            }
+        }
+
+        if current.is_some() {
+            ui.same_line();
+            if ui.button("Clear") {
+                crate::module::choose_role::clear();
+            }
+        }
+    }
 }
 
 fn role_tab(ui: &Ui, snap: &Snapshot) {
