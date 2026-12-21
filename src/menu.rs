@@ -387,19 +387,6 @@ fn player_tab(ui: &Ui, prefs: &mut Prefs, snap: &Snapshot) {
     match snap.players.iter().find(|p| p.is_local) {
         Some(p) => {
             ui.text(format!("Name : {}", p.name));
-            if prefs.reveal_roles {
-                ui.text_colored(
-                    cf(if p.is_impostor { C_RED } else { C_GREEN }),
-                    format!("Role : {}", p.role_label),
-                );
-                ui.text_colored(
-                    cf(if p.is_impostor { C_RED } else { C_GREEN }),
-                    format!("Team : {}", if p.is_impostor { "IMPOSTOR" } else { "Crewmate" }),
-                );
-            } else {
-                ui.text_colored(cf(C_DIM), "Role : ???");
-                ui.text_colored(cf(C_DIM), "Team : ???");
-            }
             ui.text(format!(
                 "Status : {}",
                 if p.is_dead { "dead (ghost)" } else { "alive" }
@@ -419,86 +406,8 @@ fn player_tab(ui: &Ui, prefs: &mut Prefs, snap: &Snapshot) {
         snap.players.len() - alive
     ));
 
-    let impostors: Vec<&PlayerRow> =
-        snap.players.iter().filter(|p| p.is_impostor).collect();
-    if prefs.reveal_roles {
-        ui.text_colored(cf(C_RED), format!("Impostors detected : {}", impostors.len()));
-        for p in impostors {
-            ui.text_colored(p.color, format!("- {}", p.name));
-        }
-    } else {
-        ui.text_colored(cf(C_DIM), "Impostors hidden.");
-    }
-
     ui.separator();
     modules_section(ui, prefs, Category::Player);
-    ui.text_colored(cf(C_DIM), "PLAYERS IN GAME");
-
-    if snap.players.is_empty() {
-        ui.text_colored(cf(C_DIM), "No player detected.");
-        return;
-    }
-
-    if let Some(_table) = ui.begin_table_with_flags(
-        "##player_table",
-        5,
-        TableFlags::ROW_BG | TableFlags::BORDERS_INNER_H,
-    ) {
-        ui.table_setup_column("Color");
-        ui.table_setup_column("Name");
-        ui.table_setup_column("Role");
-        ui.table_setup_column("Team");
-        ui.table_setup_column("Status");
-        ui.table_headers_row();
-
-        for (i, p) in snap.players.iter().enumerate() {
-            ui.table_next_row();
-
-            ui.table_next_column();
-            ui.color_button_config(format!("##pdot{i}"), p.color)
-                .size([18.0, 18.0])
-                .build();
-
-            ui.table_next_column();
-            if prefs.color_names {
-                ui.text_colored(p.color, &p.name);
-            } else {
-                ui.text(&p.name);
-            }
-            if p.is_local {
-                ui.same_line();
-                ui.text_colored(cf(C_DIM), "(you)");
-            }
-
-            ui.table_next_column();
-            if prefs.reveal_roles {
-                ui.text_colored(
-                    cf(if p.is_impostor { C_RED } else { C_GREEN }),
-                    &p.role_label,
-                );
-            } else {
-                ui.text_colored(cf(C_DIM), "???");
-            }
-
-            ui.table_next_column();
-            if prefs.reveal_roles {
-                if p.is_impostor {
-                    ui.text_colored(cf(C_RED), "IMPOSTOR");
-                } else {
-                    ui.text_colored(cf(C_GREEN), "Crewmate");
-                }
-            } else {
-                ui.text_colored(cf(C_DIM), "?");
-            }
-
-            ui.table_next_column();
-            if p.is_dead {
-                ui.text_colored(cf(C_DIM), "dead");
-            } else {
-                ui.text_colored(cf(C_GREEN), "alive");
-            }
-        }
-    }
 }
 
 fn role_tab(ui: &Ui, snap: &Snapshot) {
