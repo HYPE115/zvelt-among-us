@@ -100,6 +100,31 @@ fn cname(name: &str) -> Option<CString> {
     CString::new(name).ok()
 }
 
+/// Nombre de lectures entre deux rafraîchissements des noms/couleurs.
+const NAME_REFRESH_TICKS: u32 = 30;
+
+struct CachedName {
+    ptr: usize,
+    name: String,
+    color: [f32; 4],
+    refreshed: u32,
+}
+
+/// Cache des noms/couleurs de joueurs entre deux lectures IL2CPP.
+pub struct PlayerCache {
+    entries: Vec<CachedName>,
+    tick: u32,
+}
+
+impl PlayerCache {
+    pub fn new() -> Self {
+        Self {
+            entries: Vec::new(),
+            tick: 0,
+        }
+    }
+}
+
 pub struct AmongUs {
     api: Il2CppApi,
     pub module_base: usize,
@@ -340,12 +365,19 @@ impl AmongUs {
     }
 
     /// Lit la liste des joueurs de la partie en cours.
-    pub unsafe fn players(&self) -> Vec<PlayerRow> {
+    ///
+    /// `cache` évite de rappeler `get_PlayerName`/`get_Color` (coûteux) à
+    /// chaque frame : ils ne sont rafraîchis que toutes les
+    /// [`NAME_REFRESH_TICKS`] lectures, tandis que positions/rôles/statut sont
+    /// relus à chaque appel.
+    pub unsafe fn players(&self, cache: &mut PlayerCache) -> Vec<PlayerRow> {
         let mut out = Vec::new();
+        cache.tick = cache.tick.wrapping_add(1);
 
         let mut list: *mut c_void = ptr::null_mut();
         (self.api.field_static_get_value)(self.f_all_players, &mut list as *mut _ as *mut c_void);
         if list.is_null() {
+            cache.entries.clear();
             return out;
         }
 
@@ -353,6 +385,8 @@ impl AmongUs {
         if let Some(f) = self.f_local_player {
             (self.api.field_static_get_value)(f, &mut local as *mut _ as *mut c_void);
         }
+
+        let mut seen: Vec<usize> = Vec::new();
 
         for pc in self.list_items(list) {
             if pc.is_null() {
@@ -390,7 +424,7 @@ impl AmongUs {
             let is_impostor =
                 is_impostor.unwrap_or_else(|| is_impostor_role(role_type));
 
-            // Position monde (radar) via CustomNetworkTransform.lastPosition.
+            // Position monde via CustomNetworkTransform.lastPosition.
             let mut pos = [0.0f32; 2];
             if self.off_net_transform != 0 && self.off_last_position != 0 {
                 let net = read_ptr(pc, self.off_net_transform);
@@ -402,9 +436,40 @@ impl AmongUs {
                 }
             }
 
+            let key = pc as usize;
+            seen.push(key);
+            let cached = cache.entries.iter().position(|e| e.ptr == key);
+            let fresh = cached
+                .map(|i| cache.tick.wrapping_sub(cache.entries[i].refreshed) < NAME_REFRESH_TICKS)
+                .unwrap_or(false);
+            let (name, color) = if fresh {
+                let entry = &cache.entries[cached.unwrap()];
+                (entry.name.clone(), entry.color)
+            } else {
+                let name = self.player_name(data);
+                let color = self.player_color(data);
+                match cached {
+                    Some(i) => {
+                        cache.entries[i] = CachedName {
+                            ptr: key,
+                            name: name.clone(),
+                            color,
+                            refreshed: cache.tick,
+                        }
+                    }
+                    None => cache.entries.push(CachedName {
+                        ptr: key,
+                        name: name.clone(),
+                        color,
+                        refreshed: cache.tick,
+                    }),
+                }
+                (name, color)
+            };
+
             out.push(PlayerRow {
-                name: self.player_name(data),
-                color: self.player_color(data),
+                name,
+                color,
                 role_type: role_for_label,
                 role_label: role_label(role_for_label).to_string(),
                 is_impostor,
@@ -414,6 +479,7 @@ impl AmongUs {
             });
         }
 
+        cache.entries.retain(|e| seen.contains(&e.ptr));
         out
     }
 
