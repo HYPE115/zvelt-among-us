@@ -150,6 +150,6 @@ fn monitor(shared: state::SharedState) {
             }
         }
 
-        std::thread::sleep(Duration::from_millis(250));
+        std::thread::sleep(Duration::from_millis(100));
     }
 }

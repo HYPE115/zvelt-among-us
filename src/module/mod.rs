@@ -117,7 +117,7 @@ pub const MODULES: &[ModuleInfo] = &[
     ModuleInfo { id: "console", category: Category::Other, state: ModuleState::Soon },
     ModuleInfo { id: "dead_body_esp", category: Category::Esp, state: ModuleState::Soon },
     ModuleInfo { id: "door_control", category: Category::World, state: ModuleState::Soon },
-    ModuleInfo { id: "esp", category: Category::Esp, state: ModuleState::Soon },
+    ModuleInfo { id: "esp", category: Category::Esp, state: ModuleState::Toggle },
     ModuleInfo { id: "event_handler", category: Category::World, state: ModuleState::Active },
     ModuleInfo { id: "force_end", category: Category::Player, state: ModuleState::Soon },
     ModuleInfo { id: "force_start", category: Category::Player, state: ModuleState::Soon },

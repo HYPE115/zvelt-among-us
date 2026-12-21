@@ -252,7 +252,9 @@ fn draw_esp(ui: &Ui, prefs: &Prefs, snap: &Snapshot) {
         return;
     };
     let display = ui.io().display_size;
-    let view = display[1] / 6.0; // orthographicSize 3 -> hauteur / 6
+    // Échelle monde -> écran d'une caméra orthographique : h / (2 * orthoSize).
+    let ortho = crate::module::max_fov::current_ortho().max(1.0);
+    let view = display[1] / (2.0 * ortho);
     let center = [display[0] * 0.5, display[1] * 0.5];
     let scale = display[1] / 1080.0;
 
@@ -337,8 +339,8 @@ fn draw_esp(ui: &Ui, prefs: &Prefs, snap: &Snapshot) {
 
 pub fn sync_modules(prefs: &mut Prefs) {
     prefs.reveal_roles = prefs.module_on("roles");
-    prefs.esp_players = prefs.module_on("player_esp");
-    prefs.esp_roles = prefs.module_on("role_esp");
+    prefs.esp_players = prefs.module_on("esp");
+    prefs.esp_roles = prefs.module_on("esp");
     prefs.esp_tracers = prefs.module_on("tracer");
     prefs.show_dead = prefs.module_on("ghost_esp");
 

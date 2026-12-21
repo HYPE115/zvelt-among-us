@@ -12,6 +12,7 @@ use std::sync::atomic::{AtomicBool, AtomicPtr, AtomicU32, Ordering};
 pub static ENABLED: AtomicBool = AtomicBool::new(false);
 
 static SIZE_BITS: AtomicU32 = AtomicU32::new((12.0f32).to_bits());
+static CURRENT_ORTHO_BITS: AtomicU32 = AtomicU32::new((3.0f32).to_bits());
 
 static ORIGINAL_UPDATE: AtomicPtr<c_void> = AtomicPtr::new(ptr::null_mut());
 
@@ -41,6 +42,11 @@ pub fn is_enabled() -> bool {
 
 pub fn set_size(value: f32) {
     SIZE_BITS.store(value.to_bits(), Ordering::Relaxed);
+}
+
+/// Taille orthographique actuellement appliquée à la caméra (lue par l'ESP).
+pub fn current_ortho() -> f32 {
+    f32::from_bits(CURRENT_ORTHO_BITS.load(Ordering::Relaxed))
 }
 
 /// Reçoit les pointeurs vers les méthodes managées résolues par `il2cpp`.
@@ -90,6 +96,7 @@ unsafe extern "system" fn update_detour(this: *mut c_void, method: *mut c_void) 
     } else {
         3.0
     };
+    CURRENT_ORTHO_BITS.store(size.to_bits(), Ordering::Relaxed);
     let mut args = [&mut size as *mut f32 as *mut c_void];
     let mut exc: *mut c_void = ptr::null_mut();
     invoke(set_ortho, camera, args.as_mut_ptr(), &mut exc);
